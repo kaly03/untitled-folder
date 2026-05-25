@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Creekside's Lost and Found System - Help reunite lost items with their owners">
+    <title>KnightTrack - Creekside's Lost & Found</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='48' fill='%23b72a2a'/%3E%3Ccircle cx='42' cy='42' r='18' fill='none' stroke='white' stroke-width='5'/%3E%3Cline x1='55' y1='55' x2='70' y2='70' stroke='white' stroke-width='5' stroke-linecap='round'/%3E%3Ctext x='42' y='48' font-family='Arial' font-size='20' font-weight='bold' fill='white' text-anchor='middle'%3E?%3C/text%3E%3C/svg%3E">
+
+    <!-- Stylesheet -->
+    <link rel="stylesheet" href="style.css">
+
+    <!-- QR Code Generator Library -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+</head>
+<body>
+    <!-- Skip to main content for accessibility -->
+    <a href="#mainContent" style="position: absolute; left: -9999px; top: 0;">Skip to main content</a>
+
+    <!-- Toast Notification Container -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <!-- Navigation -->
+    <nav role="navigation" aria-label="Main navigation">
+        <div class="nav-container">
+            <div class="logo" onclick="app.navigate('home')" role="button" tabindex="0" aria-label="Go to home page">
+                <span class="logo-icon" aria-hidden="true">🏰</span>
+                <span>Creekside's Lost & Found</span>
+            </div>
+            
+            <!-- Desktop Navigation - Hidden on mobile -->
+            <div class="nav-links">
+                <button class="nav-btn active" data-page="home" onclick="app.navigate('home')" aria-label="Navigate to home page">
+                    🏠 Home
+                </button>
+                <button class="nav-btn" data-page="items" onclick="app.navigate('items')" aria-label="Navigate to search items page">
+                    🔍 Search
+                </button>
+                <button class="nav-btn" data-page="submit" onclick="app.navigate('submit')" aria-label="Navigate to report found item page">
+                    ➕ Report
+                </button>
+                <button class="nav-btn" data-page="my-claims" onclick="app.navigate('my-claims')" aria-label="Navigate to my claims page">
+                    📋 Claims
+                </button>
+                <button class="nav-btn" data-page="admin" onclick="app.navigate('admin')" aria-label="Navigate to admin panel">
+                    🛡️ Admin
+                </button>
+            </div>
+            
+            <!-- Mobile Menu Button - Hidden on desktop -->
+            <button class="mobile-menu-btn" onclick="app.toggleMobileMenu()" aria-label="Toggle mobile menu" aria-expanded="false">
+                ☰
+            </button>
+        </div>
+        
+        <!-- Mobile Menu -->
+        <div class="mobile-menu" id="mobileMenu" role="menu">
+            <button class="nav-btn" data-page="home" onclick="app.navigate('home')" role="menuitem">🏠 Home</button>
+            <button class="nav-btn" data-page="items" onclick="app.navigate('items')" role="menuitem">🔍 Search Items</button>
+            <button class="nav-btn" data-page="submit" onclick="app.navigate('submit')" role="menuitem">➕ Report Item</button>
+            <button class="nav-btn" data-page="my-claims" onclick="app.navigate('my-claims')" role="menuitem">📋 My Claims</button>
+            <button class="nav-btn" data-page="admin" onclick="app.navigate('admin')" role="menuitem">🛡️ Admin</button>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main id="mainContent" role="main"></main>
+
+    <!-- Confirmation Modal -->
+    <div id="confirmModal" style="display: none;">
+        <div class="modal-overlay" onclick="app.cancelConfirm(event)">
+            <div class="modal" style="max-width: 32rem;">
+                <div class="modal-header">
+                    <h2 class="modal-title" id="confirmTitle">Confirm Action</h2>
+                    <button class="modal-close" onclick="app.cancelConfirm()" aria-label="Close">×</button>
+                </div>
+                <div class="modal-body">
+                    <p id="confirmMessage" style="white-space: pre-line; line-height: 1.8; font-size: 1rem; color: var(--gray-700);"></p>
+                    <div style="display: flex; gap: 1rem; margin-top: 2rem;">
+                        <button class="btn btn-outline" onclick="app.cancelConfirm()" style="flex: 1;">
+                            Cancel
+                        </button>
+                        <button class="btn btn-danger" id="confirmOkBtn" onclick="app.confirmOk()" style="flex: 1;">
+                            Confirm
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- QR Code Modal -->
+    <div id="qrModal" style="display: none;">
+        <div class="modal-overlay" onclick="app.closeQRModal(event)">
+            <div class="modal" style="max-width: 32rem;">
+                <div class="modal-header">
+                    <h2 class="modal-title">QR Code Poster</h2>
+                    <button class="modal-close" onclick="app.closeQRModal()" aria-label="Close">×</button>
+                </div>
+                <div class="modal-body" style="text-align: center;">
+                    <div id="qrCodeContainer" style="display: flex; justify-content: center; margin: 1.5rem 0;"></div>
+                    <div id="qrItemInfo" style="margin-bottom: 1.5rem;"></div>
+                    <div class="info-banner">
+                        <p style="font-size: 0.875rem; margin: 0;">
+                            💡 <strong>How to use:</strong> Right-click the QR code → Save image → Print poster → Post or share it
+                        </p>
+                    </div>
+                    <button class="btn btn-primary" onclick="app.downloadQRCode()" style="width: 100%; margin-top: 1rem;">
+                        📥 Download QR Code
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Email Notification Modal -->
+    <div id="emailModal" style="display: none;">
+        <div class="modal-overlay" onclick="app.closeEmailModal(event)">
+            <div class="modal" style="max-width: 42rem;">
+                <div class="modal-header">
+                    <h2 class="modal-title">📧 Email Notification Preview</h2>
+                    <button class="modal-close" onclick="app.closeEmailModal()" aria-label="Close">×</button>
+                </div>
+                <div class="modal-body">
+                    <div style="background: var(--gray-50); border: 1px solid var(--gray-200); border-radius: 0.5rem; padding: 1.5rem; margin-bottom: 1.5rem;">
+                        <div id="emailContent" style="font-family: Arial, sans-serif; line-height: 1.8; color: var(--gray-800);"></div>
+                    </div>
+                    
+                    <div class="info-banner" style="margin-bottom: 1rem;">
+                        <p style="font-size: 0.875rem; margin: 0;">
+                            💡 <strong>How to use:</strong> Copy the email text and send it to the student, or click "Open Email" to compose in your email app.
+                        </p>
+                    </div>
+                    
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
+                        <button class="btn btn-secondary" onclick="app.copyEmailText()" style="width: 100%;">
+                            Copy to Clipboard
+                        </button>
+                        <button class="btn btn-primary" onclick="app.openEmailApp()" style="width: 100%;">
+                            Open in Email App
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- Footer -->
+    <footer role="contentinfo" style="border-top: 3px solid var(--primary);">
+        <div style="max-width: 1280px; margin: 0 auto; padding: 1.5rem 1rem; display: grid; grid-template-columns: 1fr auto; gap: 3rem; align-items: start;">
+            <!-- Left Side: School Information -->
+            <div style="font-size: 0.875rem; line-height: 1.8;">
+                <p style="font-weight: 700; color: var(--gray-800); margin-bottom: 0.25rem;">Creekside High School</p>
+                <p style="color: var(--gray-600); margin-bottom: 0.25rem;">100 Knights Ln, St. Johns, FL 32259</p>
+                <p style="margin-bottom: 0;">
+                    <a href="#" onclick="window.location.href='mai'+'lto:'+'office'+'@'+'creekside.edu'; return false;" 
+                       style="color: var(--primary); text-decoration: none; margin-right: 1rem; transition: color 0.3s ease;"
+                       onmouseover="this.style.color='var(--gray-600)'"
+                       onmouseout="this.style.color='var(--primary)'">
+                        office<span style="display:none">-remove-</span>@<span style="display:none">-this-</span>creekside.edu
+                    </a>
+                    <a href="tel:+19041234567" 
+                       style="color: var(--primary); text-decoration: none; transition: color 0.3s ease;"
+                       onmouseover="this.style.color='var(--gray-600)'"
+                       onmouseout="this.style.color='var(--primary)'">
+                        (904) 123-4567
+                    </a>
+                </p>
+            </div>
+            
+            <!-- Right Side: Documentation & Copyright -->
+            <div style="text-align: right; font-size: 0.875rem; line-height: 1.8;">
+                <p style="margin-bottom: 0.25rem;">
+                    <a href="#" onclick="app.navigate('docs'); return false;" 
+                       style="color: var(--primary); font-weight: 600; text-decoration: none; transition: color 0.3s ease; cursor: pointer;"
+                       onmouseover="this.style.color='var(--gray-600)'"
+                       onmouseout="this.style.color='var(--primary)'">
+                        Documentation
+                    </a>
+                </p>
+                <p style="color: var(--gray-500); margin-bottom: 0;">
+                    &copy; 2025 Creekside Lost & Found System<br>
+                    All rights reserved
+                </p>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Application Logic -->
+    <script type="module" src="app.js"></script>
+</body>
+</html>
